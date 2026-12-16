@@ -1,0 +1,87 @@
+[push]
+	autoSetupRemote = true
+
+[alias]
+	aliases = !git config --get-regexp ^alias\\. | sed -e s/^alias\\.// -e s/\\ /\\ =\\ /
+	s = status -sb
+	lg = "log --graph --abbrev-commit --date='format:%Y-%m-%d %H:%M:%S' --pretty=format:'%C(#f38ba8)%h%C(reset) -%C(#f9e2af)%d%C(reset) %C(#cdd6f4)%s%C(reset) %C(#a6e3a1)(%cr, %cd)%C(reset) %C(#89b4fa)<%an, %ae>%C(reset)'"
+	ac = "!f() { git add -A && git commit -m \"$*\"; }; f"
+	undo = "!f() { git reset --mixed HEAD~${1:-1}; }; f"
+	amend = !git add -A && git commit --amend --no-edit
+	brls = "!f() { \
+        c=never h= r=; [ -t 1 ] && c=always h='\\033[38;5;183m' r='\\033[0m'; \
+        git fetch --all --prune --quiet || echo 'Fetch failed, showing cached info.' >&2; \
+        w=$(git for-each-ref --format='%(refname:short)' refs/heads refs/remotes | awk '{ if (length($0) > m) m = length($0) } END { print m + 1 }'); \
+        n='%(align:'$w')%(refname:short)%(end)%(color:reset) %(color:245)%(objectname:short)%(color:reset)'; \
+        sec() { s=$(grep .); [ -z \"$s\" ] || printf \"$h%s$r\\n%s\\n\\n\" \"$1\" \"$s\"; }; \
+        git for-each-ref --color=$c --format='%(if)%(if:notequals=[gone])%(upstream:track)%(then)%(upstream)%(end)%(then)%(HEAD) %(color:151)'\"$n\"' %(color:111)[%(upstream:short)%(if)%(upstream:track)%(then): %(upstream:track,nobracket)%(end)]%(color:reset) %(contents:subject)%(end)' refs/heads | sec Local; \
+        git for-each-ref --color=$c --format='%(if)%(if:notequals=[gone])%(upstream:track)%(then)%(upstream)%(end)%(then)%(else)%(HEAD) %(color:216)'\"$n\"' %(contents:subject)%(end)' refs/heads | sec 'Local only'; \
+        { git for-each-ref --format='%(refname:short)%09%(upstream:lstrip=2)' refs/heads; \
+          git for-each-ref --color=$c --format='%(if)%(symref)%(then)%(else)%(refname:lstrip=2)%09%(refname:lstrip=3)%09  %(color:216)'\"$n\"' %(contents:subject)%(end)' refs/remotes; } \
+        | awk -F'\\t' 'NF == 2 { k[$1]; k[$2]; next } NF > 2 && !($1 in k) && !($2 in k) { sub(/^[^\\t]*\\t[^\\t]*\\t/, \"\"); print }' | sec 'Remote only'; \
+    }; f"
+    brclean = "!f() { \
+        git fetch --all --prune --quiet || echo 'Fetch failed, using cached info.' >&2; \
+        cur=$(git symbolic-ref -q --short HEAD); \
+        found=; \
+        for b in $(git for-each-ref --format='%(if)%(if:notequals=[gone])%(upstream:track)%(then)%(upstream)%(end)%(then)%(else)%(refname:lstrip=2)%(end)' refs/heads); do \
+            found=1; \
+            [ \"$b\" = \"$cur\" ] && { printf '%s is checked out, switch away to delete it\\n' \"$b\"; continue; }; \
+            git for-each-ref --format='%(color:216)%(refname:lstrip=2)%(color:reset) %(color:245)%(objectname:short)%(color:reset) %(contents:subject) %(color:151)(%(committerdate:relative))%(color:reset)' \"refs/heads/$b\"; \
+            n=$(git rev-list --count \"HEAD..refs/heads/$b\" 2>/dev/null); \
+            [ \"${n:-0}\" -gt 0 ] && printf '  %s commit(s) not in %s\\n' \"$n\" \"${cur:-HEAD}\"; \
+            printf '  Delete? [y/N] '; read a; \
+            case $a in y|Y) git branch -D \"$b\";; esac; \
+        done; \
+        [ -n \"$found\" ] || echo 'No local-only branches.'; \
+    }; f"
+    wtland = "!f() { \
+        [ -n \"$1\" ] || { echo 'Usage: git wtland <branch> [message]' >&2; return 1; }; \
+        git symbolic-ref -q HEAD >/dev/null || { echo 'Detached HEAD' >&2; return 1; }; \
+        git show-ref --verify --quiet \"refs/heads/$1\" || { echo 'Local branch not found' >&2; return 1; }; \
+        status=$(git status --porcelain) || return 1; \
+        [ -z \"$status\" ] || { echo 'Destination worktree is dirty' >&2; return 1; }; \
+        git merge --squash -- \"refs/heads/$1\" && git commit -m \"${2:-$1}\"; \
+    }; f"
+    wtdrop = "!f() { \
+        [ -n \"$1\" ] || { echo 'Usage: git wtdrop <branch>' >&2; return 1; }; \
+        git show-ref --verify --quiet \"refs/heads/$1\" || { echo 'Local branch not found' >&2; return 1; }; \
+        [ \"$(git symbolic-ref -q HEAD)\" != \"refs/heads/$1\" ] || { echo 'Cannot drop current branch' >&2; return 1; }; \
+        wt=$(git for-each-ref --format='%(worktreepath)' \"refs/heads/$1\") || return 1; \
+        printf '%s [%s]\\n' \"${wt:-no worktree}\" \"$1\"; \
+        [ -z \"$wt\" ] || [ -z \"$(git -C \"$wt\" status --porcelain 2>/dev/null)\" ] || echo '  has uncommitted changes'; \
+        n=$(git rev-list --count \"HEAD..refs/heads/$1\" 2>/dev/null); \
+        [ \"${n:-0}\" -eq 0 ] || printf '  %s commit(s) not in HEAD\\n' \"$n\"; \
+        printf '  Delete? [y/N] '; read a; \
+        case $a in y|Y) ;; *) return 0;; esac; \
+        if [ -n \"$wt\" ]; then git worktree remove --force -- \"$wt\" || return 1; printf 'Removed %s\\n' \"$wt\"; fi; \
+        git branch -D -- \"$1\"; \
+    }; f"
+    wtclean = "!f() { \
+        case $1 in ''|agents) ;; *) echo 'Usage: git wtclean [agents]' >&2; return 1;; esac; \
+        git worktree prune; \
+        cur=$(git rev-parse --show-toplevel) || return 1; \
+        t=$(printf '\\t'); exec 3<&0; \
+        git worktree list --porcelain \
+        | awk 'function o() { if (i > 1) print p \"\\t\" b } /^worktree / { o(); i++; p = substr($0, 10); b = \"\" } /^branch / { b = substr($0, 19) } END { o() }' \
+        | { found=; while IFS=$t read -r p b; do \
+            case $b in worktree-agent-*) [ \"$1\" = agents ] || continue;; *) [ \"$1\" != agents ] || continue;; esac; \
+            found=1; \
+            [ \"$(git -C \"$p\" rev-parse --show-toplevel 2>/dev/null)\" != \"$cur\" ] || { printf 'Skipping %s (you are in it)\\n' \"$p\"; continue; }; \
+            if [ \"$1\" != agents ]; then \
+                printf '%s [%s]\\n' \"$p\" \"${b:-detached HEAD}\"; \
+                [ -z \"$(git -C \"$p\" status --porcelain 2>/dev/null)\" ] || echo '  has uncommitted changes'; \
+                n=0; [ -z \"$b\" ] || n=$(git rev-list --count \"HEAD..refs/heads/$b\" 2>/dev/null); \
+                [ \"${n:-0}\" -eq 0 ] || printf '  %s commit(s) not in HEAD\\n' \"$n\"; \
+                printf '  Delete? [y/N] '; read a <&3; \
+                case $a in y|Y) ;; *) continue;; esac; \
+            fi; \
+            git worktree remove --force -- \"$p\" || continue; \
+            printf 'Removed %s\\n' \"$p\"; \
+            [ -z \"$b\" ] || git branch -D -- \"$b\"; \
+        done; [ -n \"$found\" ] || echo 'No worktrees to clean.'; }; \
+        if [ \"$1\" = agents ]; then \
+            git for-each-ref --format='%(if)%(worktreepath)%(then)%(else)%(refname:lstrip=2)%(end)' 'refs/heads/worktree-agent-*' \
+            | while read -r b; do [ -z \"$b\" ] || git branch -D -- \"$b\"; done; \
+        fi; \
+    }; f"

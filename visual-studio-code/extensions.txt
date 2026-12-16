@@ -1,0 +1,10 @@
+anthropic.claude-code
+catppuccin.catppuccin-vsc
+catppuccin.catppuccin-vsc-icons
+davidanson.vscode-markdownlint
+dbaeumer.vscode-eslint
+esbenp.prettier-vscode
+ms-vscode-remote.remote-containers
+ms-vscode.vscode-typescript-next
+openai.chatgpt
+unifiedjs.vscode-mdx

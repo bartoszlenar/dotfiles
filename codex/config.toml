@@ -1,0 +1,9 @@
+[tui]
+notifications = true
+notification_condition = "unfocused"
+
+[tui.keymap.editor]
+insert_newline = "enter"
+
+[tui.keymap.composer]
+submit = "shift-enter"
