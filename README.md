@@ -27,17 +27,19 @@ dotfiles/
 ### 1. Install the tools
 
 ```zsh
-# the tools these dotfiles configure (zsh ships with macOS)
+# the console tools
 brew install micro bat yazi spaceship zsh-syntax-highlighting
+
+# the apps
 brew install --cask kitty visual-studio-code
 
 # yazi's optional helpers: previews (video, pdf, svg, images, archives), search, jumping
 brew install ffmpeg sevenzip jq poppler fd ripgrep fzf zoxide resvg imagemagick
 
-# icons in yazi and spaceship need a Nerd Font
-brew install --cask font-symbols-only-nerd-font
-# or global for all macos accounts:
-# brew install --cask --fontdir=/Library/Fonts font-symbols-only-nerd-font
+# kitty, VS Code and the icons in yazi and spaceship use JetBrains Mono Nerd Font
+brew install --cask font-jetbrains-mono-nerd-font
+# or for all macOS accounts (may ask for an admin password):
+# brew install --cask --fontdir=/Library/Fonts font-jetbrains-mono-nerd-font
 ```
 
 ### 2. Get the dotfiles and install them
@@ -45,34 +47,21 @@ brew install --cask font-symbols-only-nerd-font
 ```zsh
 git clone <your-repo-url> ~/dotfiles
 cd ~/dotfiles
-./install.zsh -h     # everything about the script
+./install.zsh -h     # everything about the script, full instructions and examples
+
 ./install.zsh -n     # preview: lists what would happen to every file
+
 ./install.zsh        # copy everything that's missing
 ```
 
-Type `./install.zsh -h` for full instructions and examples.
+The script also:
+- runs `ya pkg install` if it copied any yazi files
+- runs `bat cache --build` if it copied any bat files
+- installs the VS Code extensions from `visual-studio-code/extensions.txt` that are missing, whenever the vscode section runs
 
-### 3. After the install: plugins and caches
+To run just these steps, without copying anything: `./install.zsh -p` (add `yazi`, `bat` or `vscode` to pick).
 
-```zsh
-cd ~/dotfiles
-
-# yazi: fetch the plugins/flavors pinned in package.toml
-# (plugins vendored in yazi/plugins/ are already in place)
-ya pkg install
-
-# bat: load the Catppuccin theme (install.zsh does this when it copies it)
-bat cache --build
-
-# VS Code extensions, if you keep a list
-[[ -f visual-studio-code/extensions.txt ]] &&
-  xargs -n1 code --install-extension < visual-studio-code/extensions.txt
-
-# start a fresh shell so the new .zshrc and spaceship prompt load
-exec zsh
-```
-
-Quit and reopen kitty (⌘Q) to pick up `kitty.conf`.
+Restart your terminal (if you specifically don't want to do that, try `exec zsh`).
 
 ## License
 

@@ -6,6 +6,7 @@
 #
 # Usage:
 #   ./install.zsh [-n] [-f] [section ...]
+#   ./install.zsh -p [-n] [yazi] [bat] [vscode]  only the post-install steps
 #   ./install.zsh --list        list the sections
 #   ./install.zsh -h, --help    show this help
 #
@@ -18,11 +19,19 @@
 #                    as <file>.bak-<timestamp>)
 #   -n, --dry-run    change nothing, just list what would happen per file
 #                    (-n -f previews a forced run and shows which files differ)
+#   -p, --post-install
+#                    copy nothing, just run the post-install steps:
+#                    ya pkg install (yazi), bat cache --build (bat) and
+#                    the missing VS Code extensions (vscode).
+#                    A normal run does the first two only when it copied
+#                    yazi or bat files. Name sections to run just those.
+#                    Can't be combined with -f.
 #
 # Sections and where they go (all run when none is given):
 #   micro      ~/.config/micro/
-#   vscode     ~/Library/Application Support/Code/User/settings.json
-#   yazi       ~/.config/yazi/
+#   vscode     ~/Library/Application Support/Code/User/settings.json and the
+#              extensions in visual-studio-code/extensions.txt that are missing
+#   yazi       ~/.config/yazi/ (runs ya pkg install if anything was copied)
 #   spaceship  ~/.spaceshiprc.zsh
 #   bat        ~/.config/bat/ (rebuilds the bat cache if anything was copied)
 #   kitty      ~/.config/kitty/
@@ -81,12 +90,14 @@ SECTIONS=(micro vscode yazi spaceship bat kitty zsh git claude codex)
 
 DRY=0
 FORCE=0
+POST_ONLY=0
 typeset -a SELECTED
 
 # counters
 integer n_created=0 n_overwritten=0 n_identical=0 n_skipped=0
 integer n_missing=0 n_failed=0
-integer BAT_CHANGED=0
+integer n_ext_installed=0 n_ext_present=0
+integer BAT_CHANGED=0 YAZI_CHANGED=0 VSCODE_POST=0
 
 if [[ -t 1 ]]; then
   c_dim=$'\e[2m'; c_red=$'\e[31m'; c_grn=$'\e[32m'
@@ -248,12 +259,56 @@ section_micro() {
 section_vscode() {
   install_file visual-studio-code/settings.json \
     "$HOME/Library/Application Support/Code/User/settings.json"
+  install_extensions visual-studio-code/extensions.txt
+}
+
+# install_extensions <list relative to repo>
+# Installs the VS Code extensions in the list (one id per line) that the
+# `code` command doesn't report as installed yet. -f changes nothing here.
+install_extensions() {
+  local list=$DOTFILES/$1 ext
+  local -a have
+  if [[ ! -f $list ]]; then
+    report "MISSING" "$c_red" "$1" "source not found in repo"
+    (( ++n_missing )); return 1
+  fi
+  if (( ! $+commands[code] )); then
+    print "  ${c_dim}the code command is missing (brew install --cask visual-studio-code), then re-run: ./install.zsh vscode${c_off}"
+    return 0
+  fi
+  local listed
+  if ! listed=$(code --list-extensions 2>/dev/null); then
+    report "FAILED" "$c_red" "extensions" "code --list-extensions"
+    (( ++n_failed )); return 1
+  fi
+  have=(${(fL)listed})
+  for ext in ${(f)"$(<$list)"}; do
+    ext=${ext//[[:space:]]/}
+    [[ -z $ext || $ext == \#* ]] && continue
+    if (( ${have[(Ie)${(L)ext}]} )); then
+      report "identical" "$c_dim" "extension $ext" "already installed"
+      (( ++n_ext_present ))
+    elif (( DRY )); then
+      report "would create" "$c_yel" "extension $ext" "code --install-extension"
+      (( ++n_ext_installed ))
+    elif code --install-extension "$ext" >/dev/null 2>&1; then
+      report "created" "$c_grn" "extension $ext" "installed"
+      (( ++n_ext_installed ))
+    else
+      report "FAILED" "$c_red" "extension $ext" "code --install-extension $ext"
+      (( ++n_failed ))
+    fi
+  done
+  return 0
 }
 
 section_yazi() {
-  # package.toml pins the packages; run `ya pkg install` afterwards if you
-  # want yazi to fetch any that aren't vendored in plugins/.
+  # package.toml pins the packages; post_install runs `ya pkg install` to
+  # fetch any that aren't vendored in plugins/.
+  local before=$(( n_created + n_overwritten ))
   install_tree yazi "$XDG_CONFIG/yazi"
+  (( n_created + n_overwritten > before )) && YAZI_CHANGED=1
+  return 0
 }
 
 section_spaceship() {
@@ -358,22 +413,30 @@ section_codex() {
 
 # ------------------------------------------------------------ post install ---
 
-post_install() {
-  # bat only sees new themes after its cache is rebuilt
-  (( BAT_CHANGED )) || return 0
-  section "post-install: bat"
+# post_run <tool> <brew formula> <command ...>
+# Runs a follow-up command, or says what it would run (-n) or what's missing.
+post_run() {
+  local tool=$1 formula=$2; shift 2
+  section "post-install: $tool"
   if (( DRY )); then
-    print "  ${c_yel}would run${c_off} bat cache --build"
-  elif (( $+commands[bat] )); then
-    if bat cache --build >/dev/null; then
-      print "  rebuilt bat cache"
+    print -r -- "  ${c_yel}would run${c_off} $*"
+  elif (( $+commands[$1] )); then
+    if "$@" >/dev/null; then
+      print -r -- "  ran $*"
     else
-      print "  ${c_red}FAILED${c_off} bat cache --build"
+      print -r -- "  ${c_red}FAILED${c_off} $*"
       (( ++n_failed ))
     fi
   else
-    print "  ${c_dim}bat is not installed (brew install bat), then run: bat cache --build${c_off}"
+    print -r -- "  ${c_dim}$tool is not installed (brew install $formula), then run: $*${c_off}"
   fi
+}
+
+post_install() {
+  # yazi fetches the packages pinned in package.toml that aren't vendored
+  (( YAZI_CHANGED )) && post_run yazi yazi ya pkg install
+  # bat only sees new themes after its cache is rebuilt
+  (( BAT_CHANGED )) && post_run bat bat bat cache --build
   return 0
 }
 
@@ -388,6 +451,7 @@ while (( $# )); do
   case $1 in
     -n|--dry-run) DRY=1 ;;
     -f|--force)   FORCE=1 ;;
+    -p|--post-install) POST_ONLY=1 ;;
     -h|--help)    usage; exit 0 ;;
     --list)       print -l -- $SECTIONS; exit 0 ;;
     -*)           print -u2 -r -- "unknown option: $1"; usage >&2; exit 2 ;;
@@ -411,6 +475,26 @@ fi
 
 (( ${#SELECTED} )) || SELECTED=($SECTIONS)
 
+if (( POST_ONLY && FORCE )); then
+  print -u2 -r -- "-f has no effect with -p (post-install steps don't overwrite anything)"; exit 2
+fi
+
+if (( POST_ONLY )); then
+  (( ${SELECTED[(Ie)yazi]} )) && YAZI_CHANGED=1
+  (( ${SELECTED[(Ie)bat]} ))  && BAT_CHANGED=1
+  (( ${SELECTED[(Ie)vscode]} )) && VSCODE_POST=1
+  if (( ! YAZI_CHANGED && ! BAT_CHANGED && ! VSCODE_POST )); then
+    print -u2 -r -- "-p only knows yazi, bat and vscode"; exit 2
+  fi
+  (( DRY )) && print -r -- "${c_bld}mode${c_off}: dry run, post-install only"
+  if (( VSCODE_POST )); then
+    section "post-install: vscode extensions"
+    install_extensions visual-studio-code/extensions.txt
+  fi
+  post_install
+  (( n_missing + n_failed == 0 )); exit
+fi
+
 mode="normal (copy only missing files)"
 (( FORCE )) && mode="force (overwrite everything, back up files that differ)"
 (( DRY ))   && mode="dry run, $mode - nothing will be changed"
@@ -426,7 +510,19 @@ done
 post_install
 
 print -- "\n${c_bld}summary${c_off}: created=$n_created overwritten=$n_overwritten identical=$n_identical skipped=$n_skipped missing=$n_missing failed=$n_failed"
-(( DRY )) && print -r -- "${c_dim}(dry run: created/overwritten are what a real run would do)${c_off}"
+(( n_ext_installed + n_ext_present )) &&
+  print -- "${c_bld}vscode extensions${c_off}: installed=$n_ext_installed already=$n_ext_present"
+(( DRY )) && print -r -- "${c_dim}(dry run: created/overwritten/installed are what a real run would do)${c_off}"
+
+# a script can't reload the shell or terminal that started it
+if (( ! DRY && n_created + n_overwritten )); then
+  print -- "\n${c_bld}next${c_off}: restart your terminal to load the new config."
+  if [[ -n ${KITTY_WINDOW_ID:-} ]]; then
+    print -- "  in kitty: quit and reopen it (⌘Q), or run ${c_bld}exec zsh${c_off} for just the shell config"
+  else
+    print -- "  or run ${c_bld}exec zsh${c_off} for just the shell config"
+  fi
+fi
 
 # not installed by this script, just pointed out
 print -- "\n${c_bld}also available${c_off} (not run by install.zsh):"
