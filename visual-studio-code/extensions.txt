@@ -1,10 +1,13 @@
 anthropic.claude-code
+astro-build.astro-vscode
 catppuccin.catppuccin-vsc
 catppuccin.catppuccin-vsc-icons
-davidanson.vscode-markdownlint
 dbaeumer.vscode-eslint
 esbenp.prettier-vscode
+likec4.likec4-vscode
 ms-vscode-remote.remote-containers
 ms-vscode.vscode-typescript-next
 openai.chatgpt
 unifiedjs.vscode-mdx
+vstirbu.vscode-mermaid-preview
+yzhang.markdown-all-in-one
