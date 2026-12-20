@@ -61,7 +61,16 @@ The script also:
 
 To run just these steps, without copying anything: `./install.zsh -p` (add `yazi`, `bat` or `vscode` to pick).
 
-Restart your terminal (if you specifically don't want to do that, try `exec zsh`).
+### 3. Post install
+
+A few things are left to do by hand.
+
+1. Toogle kitty with ⌥⌘` (option+command+backtick, the ~ key):
+- in the Shortcuts app (macos built-in app), create a shortcut named "Open kitty" with one action: Open App, set to kitty
+- open its details (info button), click "Add Keyboard Shortcut" and press ⌥⌘`
+(hiding kitty with the ⌥⌘` combination is configured in kitty.conf)
+
+2. Restart your terminal to load the new config. 
 
 ## License
 

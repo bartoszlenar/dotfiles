@@ -514,20 +514,19 @@ print -- "\n${c_bld}summary${c_off}: created=$n_created overwritten=$n_overwritt
   print -- "${c_bld}vscode extensions${c_off}: installed=$n_ext_installed already=$n_ext_present"
 (( DRY )) && print -r -- "${c_dim}(dry run: created/overwritten/installed are what a real run would do)${c_off}"
 
-# a script can't reload the shell or terminal that started it
-if (( ! DRY && n_created + n_overwritten )); then
-  print -- "\n${c_bld}next${c_off}: restart your terminal to load the new config."
-  if [[ -n ${KITTY_WINDOW_ID:-} ]]; then
-    print -- "  in kitty: quit and reopen it (⌘Q), or run ${c_bld}exec zsh${c_off} for just the shell config"
-  else
-    print -- "  or run ${c_bld}exec zsh${c_off} for just the shell config"
-  fi
-fi
+# What a script can't do: reload the terminal that started it, or create a
+# macOS shortcut and give it a key.
+# KEEP IN SYNC: this is a copy of the "3. Post install" section in README.md.
+print -- "\n${c_bld}post install${c_off}:"
+cat <<'EOF'
+A few things are left to do by hand.
 
-# not installed by this script, just pointed out
-print -- "\n${c_bld}also available${c_off} (not run by install.zsh):"
-print -r -- "  ${DOTFILES/#$HOME/~}/scripts/clone-with-key/clone-with-key.sh"
-print -r -- "  ${c_dim}gives one repo its own Touch ID-protected SSH key (Secure Enclave), for use as a deploy key.${c_off}"
-print -r -- "  ${c_dim}run it with --help for usage.${c_off}"
+1. Toogle kitty with ⌥⌘` (option+command+backtick, the ~ key):
+- in the Shortcuts app (macos built-in app), create a shortcut named "Open kitty" with one action: Open App, set to kitty
+- open its details (info button), click "Add Keyboard Shortcut" and press ⌥⌘`
+(hiding kitty with the ⌥⌘` combination is configured in kitty.conf)
+
+2. Restart your terminal to load the new config.
+EOF
 
 (( n_missing + n_failed == 0 ))
