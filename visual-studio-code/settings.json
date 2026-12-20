@@ -1,5 +1,9 @@
 {
     "workbench.colorTheme": "Catppuccin Mocha",
     "workbench.iconTheme": "catppuccin-mocha",
-    "editor.fontFamily": "'JetBrainsMono Nerd Font', Monaco, 'Courier New', monospace"
+    "editor.fontFamily": "'JetBrainsMono Nerd Font', Monaco, 'Courier New', monospace",
+    "[markdown]": {
+        "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "claudeCode.hideOnboarding": true
 }

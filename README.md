@@ -15,7 +15,7 @@ dotfiles/
 ├── micro/                settings.json, colorschemes/catppuccin-mocha.micro
 ├── scripts/              clone-with-key
 ├── spaceship/            .spaceshiprc.zsh
-├── visual-studio-code/   settings.json, extensions.txt
+├── visual-studio-code/   settings.json (merged into yours), extensions.txt
 ├── yazi/                 yazi.toml, keymap.toml, theme.toml, init.lua, package.toml, plugins/
 └── zsh/                  .zshenv, .zshrc, catppuccin_mocha-zsh-syntax-highlighting.zsh
 ```

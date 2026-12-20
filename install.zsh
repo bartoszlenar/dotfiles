@@ -29,8 +29,9 @@
 #
 # Sections and where they go (all run when none is given):
 #   micro      ~/.config/micro/
-#   vscode     ~/Library/Application Support/Code/User/settings.json and the
-#              extensions in visual-studio-code/extensions.txt that are missing
+#   vscode     ~/Library/Application Support/Code/User/settings.json (merged
+#              into yours) and the extensions in
+#              visual-studio-code/extensions.txt that are missing
 #   yazi       ~/.config/yazi/ (runs ya pkg install if anything was copied)
 #   spaceship  ~/.spaceshiprc.zsh
 #   bat        ~/.config/bat/ (rebuilds the bat cache if anything was copied)
@@ -49,11 +50,13 @@
 #   (no backup file, the output shows the old value). Nothing else in your
 #   global config is touched.
 #
-# Claude settings:
-#   An existing ~/.claude/settings.json is merged with claude/settings.json
-#   (needs jq) instead of replaced, so settings that only this Mac has stay.
-#   By default only the repo settings you don't have yet are added; -f also
-#   overwrites ones whose value differs. The old file is backed up first.
+# Claude and VS Code settings:
+#   An existing ~/.claude/settings.json or VS Code settings.json is merged
+#   with the repo one (needs jq) instead of replaced, so settings that only
+#   this Mac has stay. By default only the repo settings you don't have yet
+#   are added; -f also overwrites ones whose value differs. The old file is
+#   backed up first. The merge needs plain JSON: if a file has comments or
+#   trailing commas (VS Code allows them), it is reported FAILED and left alone.
 #
 # Output tags:
 #   created / would create          new file or git setting
@@ -257,7 +260,7 @@ section_micro() {
 }
 
 section_vscode() {
-  install_file visual-studio-code/settings.json \
+  install_json visual-studio-code/settings.json \
     "$HOME/Library/Application Support/Code/User/settings.json"
   install_extensions visual-studio-code/extensions.txt
 }
