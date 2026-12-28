@@ -32,6 +32,10 @@ function y() {
 	command rm -f -- "$tmp"
 }
 
+# Show only the Claude Code background agents started under the current folder.
+# (Single quotes: $PWD must expand when the alias runs, not when it is defined.)
+alias claudehere='claude agents --cwd "$PWD"'
+
 # Load the Spaceship prompt.
 source $(brew --prefix)/opt/spaceship/spaceship.zsh
 
