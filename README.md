@@ -2,7 +2,7 @@
 
 macOS config for **zsh** (+ spaceship prompt), **kitty**, **yazi**, **micro**, **bat**, **VS Code**, **Claude Code** and **Codex**, all on Catppuccin Mocha, plus **git settings** (aliases, push).
 
-`install.zsh` copies the files to where each tool expects them, and adds the git settings to your global git config. It works per file (per setting for git), is safe to re-run, and has a dry-run mode. It runs on macOS only.
+`install.zsh` copies the files to where each tool expects them, and adds the git settings to your global git config. The longer git aliases are scripts in `git/scripts/`, copied to `~/.config/git/scripts/`. It works per file (per setting for git), is safe to re-run, and has a dry-run mode. It runs on macOS only.
 
 ```text
 dotfiles/
@@ -10,7 +10,7 @@ dotfiles/
 ├── bat/                  config, themes/CatppuccinMocha.tmTheme
 ├── claude/               settings.json (merged into yours), keybindings.json, themes/
 ├── codex/                config.toml
-├── git/                  .gitconfig (each setting is merged into your global config)
+├── git/                  .gitconfig (each setting is merged into your global config), scripts/ (the longer aliases)
 ├── kitty/                kitty.conf
 ├── micro/                settings.json, colorschemes/catppuccin-mocha.micro
 ├── scripts/              clone-with-key

@@ -37,11 +37,13 @@
 #   bat        ~/.config/bat/ (rebuilds the bat cache if anything was copied)
 #   kitty      ~/.config/kitty/
 #   zsh        ~/.zshenv, ~/.zshrc and ~/.zsh/catppuccin_mocha-zsh-syntax-highlighting.zsh
-#   git        settings (aliases, push, ...) in your global git config
+#   git        settings (aliases, push, ...) in your global git config, and
+#              ~/.config/git/scripts/ (the scripts that the longer aliases run)
 #   claude     ~/.claude/ (settings.json, keybindings.json, themes/)
 #   codex      ~/.codex/config.toml
 # ~/.config means $XDG_CONFIG_HOME when set, ~/.zshenv and ~/.zshrc move to $ZDOTDIR and
 # ~/.claude to $CLAUDE_CONFIG_DIR and ~/.codex to $CODEX_HOME when those are set.
+# The git scripts always go to ~/.config/git/scripts: the aliases have that path in them.
 #
 # Git settings:
 #   Every setting in git/.gitconfig ([alias], [push], any other section) is
@@ -49,6 +51,9 @@
 #   don't have yet are added; -f also overwrites ones whose value differs
 #   (no backup file, the output shows the old value). Nothing else in your
 #   global config is touched.
+#   The longer aliases only point at a script. Those are in git/scripts/ and
+#   are copied to ~/.config/git/scripts/ like any other file: missing ones are
+#   added, -f overwrites the ones that differ and backs them up first.
 #
 # Claude and VS Code settings:
 #   An existing ~/.claude/settings.json or VS Code settings.json is merged
@@ -341,6 +346,10 @@ section_git() {
   local rel=git/.gitconfig src=$DOTFILES/git/.gitconfig
   local entry key val cur verb past note out
   integer rc
+
+  # The scripts that the longer aliases run. Not under $XDG_CONFIG: the aliases
+  # in git/.gitconfig have this path in them.
+  install_tree git/scripts "$HOME/.config/git/scripts"
 
   if [[ ! -f $src ]]; then
     report "MISSING" "$c_red" "$rel" "source not found in repo"
