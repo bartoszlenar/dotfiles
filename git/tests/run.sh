@@ -1,5 +1,6 @@
 #!/bin/bash
-# git/tests/run.sh [name ...] - test the br* and wt* scripts in throwaway repos.
+# git/tests/run.sh [name ...] - test the br* and wt* scripts, and the ac and amend
+# aliases, in throwaway repos.
 # Not installed. Touches nothing outside a temporary folder.
 
 SCRIPTS=$(cd "${0%/*}/../scripts" && pwd)
@@ -11,6 +12,7 @@ git config --global user.email test@example.com
 git config --global init.defaultBranch main
 git config --global advice.mergeConflict false
 for s in brls brclean wtls wtclean wtdrop wtland; do git config --global "alias.$s" "!'$SCRIPTS/$s.sh'"; done
+for s in ac amend; do git config --global "alias.$s" "$(git config -f "$SCRIPTS/../.gitconfig" "alias.$s")"; done
 
 # a ps that knows three processes: 222 is Claude, 333 is not, 444 is Claude with
 # its start time shown in another time zone. Every other pid but ours is gone.
@@ -307,6 +309,54 @@ test_wtls_tree() {
 test_help() {
     new_repo $1
     for s in brls brclean wtls wtclean wtdrop wtland; do run "$SCRIPTS/$s.sh" -h; ok; line "^git $s"; hasnt lib.sh; done
+}
+
+# ----------------------------------------------------------------- aliases ---
+
+log_is() { local l; l=$(git log --format=%s | paste -sd '|' -); [ "$l" = "$1" ] || fail "log is: $l"; }
+test_ac() {
+    new_repo $1
+    echo x >new
+    run git ac; not_ok; has usage
+    run git ac old style; not_ok; has usage
+    run git ac -m two words; not_ok; has usage
+    run git ac -m ''; not_ok; has usage
+    [ "$(git status --porcelain)" = '?? new' ] || fail 'staged something'
+    run git ac -m 'it is "$HOME"  new'; ok
+    log_is 'it is "$HOME"  new|add base'
+    [ -z "$(git status --porcelain)" ] || fail 'left a mess'
+}
+test_amend() {
+    new_repo $1
+    commit . second
+    run git amend -m 'only a "new"  message'; ok; log_is 'only a "new"  message|add base'
+    run git amend; ok; log_is 'only a "new"  message|add base'
+    echo x >new
+    run git amend old style; not_ok; has usage
+    run git amend -m; not_ok; has usage
+    run git amend -m two words; not_ok; has usage
+    run git amend -m one -m two; not_ok; has usage
+    run git amend --reset-author -m; not_ok; has usage
+    [ "$(git status --porcelain)" = '?? new' ] || fail 'staged something'
+    run git amend; ok; log_is 'only a "new"  message|add base'
+    [ "$(git show --format= --name-only | paste -sd ' ' -)" = 'new second' ] || fail 'new is not in the commit'
+    echo y >new
+    run git amend -m both; ok; log_is 'both|add base'
+    [ "$(git show HEAD:new)" = y ] || fail 'change is not in the commit'
+    git commit -q --allow-empty -m empty
+    run git amend -m reworded; ok; log_is 'reworded|both|add base'
+}
+test_amend_reset_author() {
+    new_repo $1
+    local flags
+    for flags in '--reset-author' '--reset-author -m new' '-m newer --reset-author'; do
+        git commit -q --amend --no-edit --author='Other <other@example.com>'
+        run git amend; ok
+        [ "$(git log -1 --format=%an)" = Other ] || fail 'the author changed without the flag'
+        run git amend $flags; ok
+        [ "$(git log -1 --format=%an)" = Test ] || fail "the author is not reset by $flags"
+    done
+    log_is newer
 }
 
 # --------------------------------------------------------------------- run ---

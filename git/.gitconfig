@@ -5,9 +5,10 @@
 	aliases = !git config --get-regexp ^alias\\. | sed -e s/^alias\\.// -e s/\\ /\\ =\\ /
 	s = status -sb
 	lg = "log --graph --abbrev-commit --date='format:%Y-%m-%d %H:%M:%S' --pretty=format:'%C(#f38ba8)%h%C(reset) -%C(#f9e2af)%d%C(reset) %C(#cdd6f4)%s%C(reset) %C(#a6e3a1)(%cr, %cd)%C(reset) %C(#89b4fa)<%an, %ae>%C(reset)'"
-	ac = "!f() { git add -A && git commit -m \"$*\"; }; f"
+	ac = "!f() { [ $# -eq 2 ] && [ \"$1\" = -m ] && [ -n \"$2\" ] || { echo 'usage: git ac -m <message>' >&2; exit 1; }; git add -A && git commit -m \"$2\"; }; f"
 	undo = "!f() { git reset --mixed HEAD~${1:-1}; }; f"
-	amend = !git add -A && git commit --amend --no-edit
+	# without -m it keeps the message, --allow-empty is for rewording an empty commit
+	amend = "!f() { m= r=; while [ $# -gt 0 ]; do case $1 in --reset-author) r=$1; shift ;; -m) [ -n \"$2\" ] && [ -z \"$m\" ] || break; m=$2; shift 2 ;; *) break ;; esac; done; [ $# -eq 0 ] || { echo 'usage: git amend [-m <message>] [--reset-author]' >&2; exit 1; }; git add -A && git commit --amend --allow-empty --no-edit $r ${m:+-m \"$m\"}; }; f"
 	# The longer aliases are scripts: git/scripts/ in this repo, which install.zsh
 	# copies to ~/.config/git/scripts/. What each one does is at the top of its file.
 	brls = !~/.config/git/scripts/brls.sh
