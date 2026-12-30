@@ -8,6 +8,7 @@ likec4.likec4-vscode
 ms-vscode-remote.remote-containers
 ms-vscode.vscode-typescript-next
 openai.chatgpt
+oxc.oxc-vscode
 unifiedjs.vscode-mdx
 vstirbu.vscode-mermaid-preview
 yzhang.markdown-all-in-one
