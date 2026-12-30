@@ -33,8 +33,8 @@ brew install micro bat yazi spaceship zsh-syntax-highlighting
 # the apps
 brew install --cask kitty visual-studio-code
 
-# yazi's optional helpers: previews (video, pdf, svg, images, archives), search, jumping
-brew install ffmpeg sevenzip jq poppler fd ripgrep fzf zoxide resvg imagemagick
+# yazi's optional helpers: previews (video, pdf, svg, images, archives, media metadata), search, jumping
+brew install ffmpeg sevenzip jq poppler fd ripgrep fzf zoxide resvg imagemagick media-info
 
 # kitty, VS Code and the icons in yazi and spaceship use JetBrains Mono Nerd Font
 brew install --cask font-jetbrains-mono-nerd-font

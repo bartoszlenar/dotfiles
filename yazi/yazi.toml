@@ -1,3 +1,13 @@
 [mgr]
 ratio = [0, 5, 4]
 linemode = "size_and_mtime"
+
+# Centered previews with the file's metadata underneath, by center-media.
+# Without the mediainfo CLI it shows the picture alone.
+[[plugin.prepend_previewers]]
+mime = "{audio,video,image}/*"
+run  = "center-media"
+
+[[plugin.prepend_preloaders]]
+mime = "{audio,video,image}/*"
+run  = "center-media"
