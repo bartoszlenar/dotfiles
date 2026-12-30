@@ -1,18 +1,35 @@
-#!/bin/sh
-# git brls - fetch, then list the branches in three groups: Local (tracks a
-# remote branch), Local only (tracks none, or one that is gone) and Remote only.
+#!/bin/bash
+# git brls - fetch, then list the branches in three groups:
+#   Mixed        local, and on a remote (tracked, or a branch with the same name)
+#   Local only   on no remote, or its remote branch was deleted
+#   Remote only  no local branch for it
+# * is the current branch, + is checked out in another worktree.
 
-f() {
-    c=never h= r=; [ -t 1 ] && c=always h='\033[38;5;183m' r='\033[0m'
-    git fetch --all --prune --quiet || echo 'Fetch failed, showing cached info.' >&2
-    w=$(git for-each-ref --format='%(refname:short)' refs/heads refs/remotes | awk '{ if (length($0) > m) m = length($0) } END { print m + 1 }')
-    n='%(align:'$w')%(refname:short)%(end)%(color:reset) %(color:245)%(objectname:short)%(color:reset)'
-    sec() { s=$(grep .); [ -z "$s" ] || printf "$h%s$r\n%s\n\n" "$1" "$s"; }
-    git for-each-ref --color=$c --format='%(if)%(if:notequals=[gone])%(upstream:track)%(then)%(upstream)%(end)%(then)%(HEAD) %(color:151)'"$n"' %(color:111)[%(upstream:short)%(if)%(upstream:track)%(then): %(upstream:track,nobracket)%(end)]%(color:reset) %(contents:subject)%(end)' refs/heads | sec Local
-    git for-each-ref --color=$c --format='%(if)%(if:notequals=[gone])%(upstream:track)%(then)%(upstream)%(end)%(then)%(else)%(HEAD) %(color:216)'"$n"' %(contents:subject)%(end)' refs/heads | sec 'Local only'
-    { git for-each-ref --format='%(refname:short)%09%(upstream:lstrip=2)' refs/heads
-      git for-each-ref --color=$c --format='%(if)%(symref)%(then)%(else)%(refname:lstrip=2)%09%(refname:lstrip=3)%09  %(color:216)'"$n"' %(contents:subject)%(end)' refs/remotes; } \
-    | awk -F'\t' 'NF == 2 { k[$1]; k[$2]; next } NF > 2 && !($1 in k) && !($2 in k) { sub(/^[^\t]*\t[^\t]*\t/, ""); print }' | sec 'Remote only'
+. "${0%/*}/private/lib.sh"
+parse_args '' "$@"
+[ ${#ARGS[@]} -eq 0 ] || die 'brls takes no arguments'
+fetch
+
+color=never; [ -z "$C_OFF" ] || color=always
+kinds=$(branch_kinds)
+width=$(git for-each-ref --format='%(refname:short)' refs/heads refs/remotes | awk '{ if (length > m) m = length } END { print m + 1 }')
+name="%(align:$width)%(refname:short)%(end)%(color:reset) %(color:245)%(objectname:short)%(color:reset)"
+
+section() { # <title>, prints the lines on stdin below it, nothing when there are none
+    local lines
+    lines=$(cat)
+    [ -z "$lines" ] || printf '%s\n%s\n\n' "$C_HEAD$1$C_OFF" "$lines"
+}
+local_branches() { # <kind> <color>
+    git for-each-ref --color=$color --format="%(refname:lstrip=2)%09%(if)%(HEAD)%(then)%(HEAD)%(else)%(if)%(worktreepath)%(then)+%(else) %(end)%(end) %(color:$2)$name%(if)%(upstream)%(then) %(color:111)[%(upstream:short)%(if)%(upstream:track)%(then): %(upstream:track,nobracket)%(end)]%(color:reset)%(end) %(contents:subject)" refs/heads |
+        kinds=$kinds kind=$1 awk '
+            BEGIN { n = split(ENVIRON["kinds"], l, "\n"); while (n) { split(l[n--], f, "\t"); k[f[2]] = f[1] } }
+            { b = $0; sub(/\t.*/, "", b); sub(/^[^\t]*\t/, "") } k[b] == ENVIRON["kind"]'
 }
 
-f "$@"
+local_branches mixed 151 | section Mixed
+local_branches local 216 | section 'Local only'
+{
+    git for-each-ref --format='%(refname:lstrip=2)%09%(upstream:lstrip=2)' refs/heads
+    git for-each-ref --color=$color --format="%(if)%(symref)%(then)%(else)%(refname:lstrip=2)%09%(refname:lstrip=3)%09  %(color:216)$name %(contents:subject)%(end)" refs/remotes
+} | awk -F'\t' 'NF == 2 { k[$1]; k[$2]; next } NF > 2 && !($1 in k) && !($2 in k) { sub(/^[^\t]*\t[^\t]*\t/, ""); print }' | section 'Remote only'

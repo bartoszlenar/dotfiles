@@ -1,26 +1,26 @@
-#!/bin/sh
-# git brclean [-n|--dry-run] [-f|--force] - fetch, then delete the local branches
-# that track no remote branch, or one that is gone. Branches checked out in a
-# worktree are skipped.
+#!/bin/bash
+# git brclean [-n] [-y] [-f] - fetch, then delete the branches that git brls lists
+# as local only, landed or not. Shows the list and asks once.
+#   -n, --dry-run  only show the list
+#   -y, --yes      do not ask
+#   -f, --force    accepted like in the other scripts, but changes nothing here
+# Branches that are checked out in a worktree are kept (see git wtclean), and so
+# are main, master, dev and develop. For a branch with commits that are nowhere
+# else, the list has the command that restores it.
 
-f() {
-    dry= force=
-    for a in "$@"; do case $a in -n|--dry-run) dry=1;; -f|--force) force=1;; *) echo 'Usage: git brclean [-n|--dry-run] [-f|--force]' >&2; return 1;; esac; done
-    git fetch --all --prune --quiet || echo 'Fetch failed, using cached info.' >&2
-    t=$(printf '\t'); exec 3>&1
-    list=$(git for-each-ref --format='%(if)%(if:notequals=[gone])%(upstream:track)%(then)%(upstream)%(end)%(then)%(else)%(refname:lstrip=2)%09%(worktreepath)%(end)' refs/heads \
-    | while IFS=$t read -r b p; do
-        [ -n "$b" ] || continue
-        [ -z "$p" ] || { printf 'Skipping %s (checked out in %s)\n' "$b" "$p" >&3; continue; }
-        git for-each-ref --format='Would delete %(color:216)%(refname:lstrip=2)%(color:reset) %(color:245)%(objectname:short)%(color:reset) %(contents:subject) %(color:151)(%(committerdate:relative))%(color:reset)' "refs/heads/$b" >&3
-        n=$(git rev-list --count "HEAD..refs/heads/$b" 2>/dev/null)
-        [ "${n:-0}" -eq 0 ] || printf '  %s commit(s) not in HEAD\n' "$n" >&3
-        printf '%s\n' "$b"
-    done)
-    [ -n "$list" ] || { echo 'No branches to clean.'; return 0; }
-    [ -z "$dry" ] || return 0
-    if [ -z "$force" ]; then printf 'Delete all of the above? [y/N] '; read -r a; case $a in y|Y) ;; *) return 0;; esac; fi
-    printf '%s\n' "$list" | while read -r b; do git branch -D -- "$b"; done
-}
+. "${0%/*}/private/lib.sh"
+parse_args nyf "$@"
+[ ${#ARGS[@]} -eq 0 ] || die 'brclean takes no branch names'
+init_worktrees
+fetch
+load_targets HEAD
 
-f "$@"
+while IFS=$TAB read -r kind b; do
+    [ "$kind" = local ] || continue
+    if worktree_of "$b"; then plan_keep "$b" "checked out in ${WT_PATH[REPLY]}"; continue; fi
+    sha=$(git rev-parse "refs/heads/$b") note=
+    if ! landed "$sha"; then unlanded_note "$b" "$sha"; note=$REPLY; fi
+    plan_drop "$b" "$sha" -1 "$note"
+done < <(branch_kinds)
+
+plan_ask_and_run

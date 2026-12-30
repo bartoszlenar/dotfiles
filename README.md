@@ -10,7 +10,7 @@ dotfiles/
 ├── bat/                  config, themes/CatppuccinMocha.tmTheme
 ├── claude/               settings.json (merged into yours), keybindings.json, themes/
 ├── codex/                config.toml
-├── git/                  .gitconfig (each setting is merged into your global config), scripts/ (the longer aliases)
+├── git/                  .gitconfig (each setting is merged into your global config), scripts/ (the longer aliases), tests/
 ├── kitty/                kitty.conf
 ├── micro/                settings.json, colorschemes/catppuccin-mocha.micro
 ├── scripts/              clone-with-key
@@ -71,6 +71,21 @@ A few things are left to do by hand.
 (hiding kitty with the ⌥⌘` combination is configured in kitty.conf)
 
 2. Restart your terminal to load the new config. 
+
+## Git branches and worktrees
+
+| Command | What it does |
+| --- | --- |
+| `git brls` | lists branches: mixed, local only, remote only |
+| `git brclean` | deletes the local-only branches |
+| `git wtls` | lists worktrees with date and state, tickets below their root |
+| `git wtland <source>` | squashes `<source>` into the current branch as one commit, then drops it like `wtdrop` |
+| `git wtdrop <source>` | deletes a worktree, its branch and the ticket worktrees merged into it |
+| `git wtclean` | deletes every worktree whose work has landed |
+
+The ones that delete show a plan and ask once. `-n` only shows the plan, `-y` does not ask, `-f` also deletes uncommitted changes and locked worktrees. `-h` has the details. After changing a script, run `git/tests/run.sh`.
+
+---
 
 ## License
 
