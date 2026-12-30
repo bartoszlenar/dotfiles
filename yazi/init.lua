@@ -12,7 +12,7 @@ end
 
 -- Header and status line by yatline, in Catppuccin Mocha.
 --   header: folder path | git branch and status ..... jobs | files, selected, copied or cut
---   status: mode | size | name -> link ..... free space | permissions | percentage | position
+--   status: mode | size | name -> link .............. permissions | percentage | position
 -- The yatline plugins are pinned in package.toml and fetched by `ya pkg install`.
 local catppuccin = require("yatline-catppuccin"):setup("mocha")
 
@@ -60,11 +60,7 @@ require("yatline"):setup({
 		right = {
 			section_a = { { type = "string", name = "cursor_position" } },
 			section_b = { { type = "string", name = "cursor_percentage" } },
-			section_c = {
-				{ type = "coloreds", name = "permissions" },
-				-- from plugins/disk-free.yazi, set up below
-				{ type = "coloreds", name = "disk_free" },
-			},
+			section_c = { { type = "coloreds", name = "permissions" } },
 		},
 	},
 })
@@ -77,6 +73,3 @@ require("yatline-githead"):setup({
 	theme = catppuccin,
 	branch_symbol = "\u{e0a0} ", -- the branch icon of Nerd Fonts
 })
-
--- Free disk space for the status line. Our own plugin, it is in this repo.
-require("disk-free"):setup()
