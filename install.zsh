@@ -311,8 +311,8 @@ install_extensions() {
 }
 
 section_yazi() {
-  # package.toml pins the packages; post_install runs `ya pkg install` to
-  # fetch any that aren't vendored in plugins/.
+  # package.toml pins the plugins; post_install runs `ya pkg install` to
+  # fetch them into ~/.config/yazi/plugins/. The repo holds no plugin code.
   local before=$(( n_created + n_overwritten ))
   install_tree yazi "$XDG_CONFIG/yazi"
   (( n_created + n_overwritten > before )) && YAZI_CHANGED=1
@@ -445,7 +445,7 @@ post_run() {
 }
 
 post_install() {
-  # yazi fetches the packages pinned in package.toml that aren't vendored
+  # yazi fetches the plugins pinned in package.toml
   (( YAZI_CHANGED )) && post_run yazi yazi ya pkg install
   # bat only sees new themes after its cache is rebuilt
   (( BAT_CHANGED )) && post_run bat bat bat cache --build
