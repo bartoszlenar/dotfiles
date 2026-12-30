@@ -26,11 +26,15 @@ require("yatline"):setup({
 
 	header_line = {
 		left = {
-			-- the folder you are in, like yazi's own header. Past 60 characters
-			-- the middle is cut out, so it can't run into the right side.
-			section_a = { { type = "string", name = "tab_path", params = { true, 60, 28 } } },
-			-- from yatline-githead, set up below. Empty outside a git repo.
-			section_b = { { type = "coloreds", name = "githead" } },
+			-- Both in section b, for its quiet background: section a is the same
+			-- blue as the hovered file, and they touch when that is the first one.
+			section_b = {
+				-- the folder you are in, like yazi's own header. Past 60 characters
+				-- the middle is cut out, so it can't run into the right side.
+				{ type = "string", name = "tab_path", params = { true, 60, 28 } },
+				-- from yatline-githead, set up below. Empty outside a git repo.
+				{ type = "coloreds", name = "githead" },
+			},
 		},
 		right = {
 			-- how many files are selected, and how many are copied or cut
