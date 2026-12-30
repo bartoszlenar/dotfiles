@@ -314,7 +314,7 @@ install_extensions() {
 section_yazi() {
   # package.toml pins the plugins; post_install runs `ya pkg install` to
   # fetch them into ~/.config/yazi/plugins/ and renames the clipboard one.
-  # The repo holds no plugin code.
+  # The only plugin code in the repo is our own: plugins/disk-free.yazi.
   local before=$(( n_created + n_overwritten ))
   install_tree yazi "$XDG_CONFIG/yazi"
   (( n_created + n_overwritten > before )) && YAZI_CHANGED=1

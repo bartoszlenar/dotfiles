@@ -11,9 +11,9 @@ function Linemode:size_and_mtime()
 end
 
 -- Header and status line by yatline, in Catppuccin Mocha.
---   header: folder path | git branch and status ........ selected, copied or cut
---   status: mode | size | name ............ permissions | percentage | position
--- The plugins are pinned in package.toml and fetched by `ya pkg install`.
+--   header: folder path | git branch and status ..... jobs | files, selected, copied or cut
+--   status: mode | size | name -> link ..... free space | permissions | percentage | position
+-- The yatline plugins are pinned in package.toml and fetched by `ya pkg install`.
 local catppuccin = require("yatline-catppuccin"):setup("mocha")
 
 -- yatline swaps Root.layout and Root.build for its own, to be able to move or
@@ -36,9 +36,16 @@ require("yatline"):setup({
 				{ type = "coloreds", name = "githead" },
 			},
 		},
+		-- On the right a section lists its components from the edge inwards.
 		right = {
-			-- how many files are selected, and how many are copied or cut
-			section_b = { { type = "coloreds", name = "count" } },
+			section_b = {
+				-- how many files the folder has (how many match, while a filter or
+				-- search is on), how many are selected and how many copied or cut
+				{ type = "coloreds", name = "count", params = { true } },
+				-- background jobs like copy and move: running, done, failed.
+				-- `true` hides each number while it is 0, so idle shows nothing.
+				{ type = "coloreds", name = "task_states", params = { true } },
+			},
 		},
 	},
 
@@ -46,12 +53,18 @@ require("yatline"):setup({
 		left = {
 			section_a = { { type = "string", name = "tab_mode" } },
 			section_b = { { type = "string", name = "hovered_size" } },
-			section_c = { { type = "string", name = "hovered_name" } },
+			-- the last `true` adds " -> target" for a symlink. The three before it
+			-- are yatline's defaults for cutting a long name short, which is off.
+			section_c = { { type = "string", name = "hovered_name", params = { false, 24, 10, true } } },
 		},
 		right = {
 			section_a = { { type = "string", name = "cursor_position" } },
 			section_b = { { type = "string", name = "cursor_percentage" } },
-			section_c = { { type = "coloreds", name = "permissions" } },
+			section_c = {
+				{ type = "coloreds", name = "permissions" },
+				-- from plugins/disk-free.yazi, set up below
+				{ type = "coloreds", name = "disk_free" },
+			},
 		},
 	},
 })
@@ -64,3 +77,6 @@ require("yatline-githead"):setup({
 	theme = catppuccin,
 	branch_symbol = "\u{e0a0} ", -- the branch icon of Nerd Fonts
 })
+
+-- Free disk space for the status line. Our own plugin, it is in this repo.
+require("disk-free"):setup()

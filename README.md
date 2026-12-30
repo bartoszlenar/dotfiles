@@ -16,7 +16,7 @@ dotfiles/
 ├── scripts/              clone-with-key
 ├── spaceship/            .spaceshiprc.zsh
 ├── visual-studio-code/   settings.json (merged into yours), extensions.txt
-├── yazi/                 yazi.toml, keymap.toml, theme.toml, init.lua, package.toml (plugins, fetched by `ya pkg install`)
+├── yazi/                 yazi.toml, keymap.toml, theme.toml, init.lua, package.toml (plugins, fetched by `ya pkg install`), plugins/disk-free.yazi (our own)
 └── zsh/                  .zshenv, .zshrc, catppuccin_mocha-zsh-syntax-highlighting.zsh
 ```
 
