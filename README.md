@@ -55,7 +55,7 @@ cd ~/dotfiles
 ```
 
 The script also:
-- runs `ya pkg install` if it copied any yazi files
+- runs `ya pkg install` if it copied any yazi files, then renames `plugins/clipboard.yazi` to `plugins/xyenon-clipboard.yazi`: yazi has a built-in `clipboard` plugin and warns when a custom one uses that name. So after a `ya pkg install` or `ya pkg upgrade` of your own, run `./install.zsh -p yazi`
 - runs `bat cache --build` if it copied any bat files
 - installs the VS Code extensions from `visual-studio-code/extensions.txt` that are missing, whenever the vscode section runs
 

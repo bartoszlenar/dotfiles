@@ -32,7 +32,8 @@
 #   vscode     ~/Library/Application Support/Code/User/settings.json (merged
 #              into yours) and the extensions in
 #              visual-studio-code/extensions.txt that are missing
-#   yazi       ~/.config/yazi/ (runs ya pkg install if anything was copied)
+#   yazi       ~/.config/yazi/ (runs ya pkg install if anything was copied,
+#              then renames plugins/clipboard.yazi to xyenon-clipboard.yazi)
 #   spaceship  ~/.spaceshiprc.zsh
 #   bat        ~/.config/bat/ (rebuilds the bat cache if anything was copied)
 #   kitty      ~/.config/kitty/
@@ -312,7 +313,8 @@ install_extensions() {
 
 section_yazi() {
   # package.toml pins the plugins; post_install runs `ya pkg install` to
-  # fetch them into ~/.config/yazi/plugins/. The repo holds no plugin code.
+  # fetch them into ~/.config/yazi/plugins/ and renames the clipboard one.
+  # The repo holds no plugin code.
   local before=$(( n_created + n_overwritten ))
   install_tree yazi "$XDG_CONFIG/yazi"
   (( n_created + n_overwritten > before )) && YAZI_CHANGED=1
@@ -440,13 +442,38 @@ post_run() {
       (( ++n_failed ))
     fi
   else
-    print -r -- "  ${c_dim}$tool is not installed (brew install $formula), then run: $*${c_off}"
+    print -r -- "  ${c_dim}$tool is not installed (brew install $formula), then run: ./install.zsh -p $tool${c_off}"
+  fi
+}
+
+# yazi_rename_plugin <name ya pkg gives it> <name keymap.toml uses>
+# ya pkg always names a plugin after its repo, there is no way to ask for
+# another name. So after it has fetched the plugin, move the folder. The next
+# `ya pkg install` fetches it again under the repo's name and it is moved again.
+yazi_rename_plugin() {
+  local dir=$XDG_CONFIG/yazi/plugins from=$1.yazi to=$2.yazi
+  if (( DRY )); then
+    print -r -- "  ${c_yel}would rename${c_off} plugins/$from to plugins/$to"
+    return 0
+  fi
+  # nothing was fetched: ya is missing or failed, and post_run has said so
+  [[ -d $dir/$from ]] || return 0
+  if rm -rf -- "$dir/$to" && mv -- "$dir/$from" "$dir/$to"; then
+    print -r -- "  renamed plugins/$from to plugins/$to"
+  else
+    print -r -- "  ${c_red}FAILED${c_off} rename plugins/$from to plugins/$to"
+    (( ++n_failed ))
   fi
 }
 
 post_install() {
-  # yazi fetches the plugins pinned in package.toml
-  (( YAZI_CHANGED )) && post_run yazi yazi ya pkg install
+  # yazi fetches the plugins pinned in package.toml. XYenon/clipboard arrives
+  # as plugins/clipboard.yazi, but yazi has a built-in plugin called
+  # `clipboard` and warns when a custom one uses that name, so it is renamed.
+  if (( YAZI_CHANGED )); then
+    post_run yazi yazi ya pkg install
+    yazi_rename_plugin clipboard xyenon-clipboard
+  fi
   # bat only sees new themes after its cache is rebuilt
   (( BAT_CHANGED )) && post_run bat bat bat cache --build
   return 0
