@@ -3,5 +3,20 @@ use = "XYenon/clipboard"
 rev = "4b4b6c5"
 hash = "cdcc9c84c9757d585af78c87b012f38b"
 
+[[plugin.deps]]
+use = "imsi32/yatline"
+rev = "dc44b73"
+hash = "fa488655544e367e5439a9748d28519e"
+
+[[plugin.deps]]
+use = "imsi32/yatline-catppuccin"
+rev = "6c3f166"
+hash = "e1d5b1c34c53c4c4661d910eb3a6fd95"
+
+[[plugin.deps]]
+use = "imsi32/yatline-githead"
+rev = "929e52c"
+hash = "8282baf02fcd6aac00ccad2276775358"
+
 [flavor]
 deps = []
