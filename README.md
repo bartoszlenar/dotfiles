@@ -16,7 +16,7 @@ dotfiles/
 ├── scripts/              clone-with-key
 ├── spaceship/            .spaceshiprc.zsh
 ├── visual-studio-code/   settings.json (merged into yours), extensions.txt
-├── yazi/                 yazi.toml, keymap.toml, theme.toml, init.lua, package.toml (plugins, fetched by `ya pkg install`), plugins/last-commit.yazi (our own)
+├── yazi/                 yazi.toml, keymap.toml, theme.toml, init.lua, package.toml (plugins, fetched by `ya pkg install`), plugins/last-commit.yazi (custom)
 └── zsh/                  .zshenv, .zshrc, catppuccin_mocha-zsh-syntax-highlighting.zsh
 ```
 
@@ -28,12 +28,13 @@ dotfiles/
 
 ```zsh
 # the console tools
-brew install micro bat yazi spaceship zsh-syntax-highlighting
+brew install micro bat yazi spaceship zsh-autosuggestions zsh-syntax-highlighting
 
 # the apps
 brew install --cask kitty visual-studio-code
 
 # yazi's optional helpers: previews (video, pdf, svg, images, archives, media metadata), search, jumping
+# (install.zsh needs jq too, to merge the Claude Code and VS Code settings into existing ones)
 brew install ffmpeg sevenzip jq poppler fd ripgrep fzf zoxide resvg imagemagick media-info
 
 # kitty, VS Code and the icons in yazi and spaceship use JetBrains Mono Nerd Font
@@ -72,6 +73,30 @@ A few things are left to do by hand.
 
 2. Restart your terminal to load the new config. 
 
+## Shell
+
+- ↑ / ↓ search the history for commands that begin with what you have typed
+- `y` opens yazi, and moves the shell to the folder you quit in
+- `claudehere` lists only the Claude Code background agents started under the current folder
+
+## Yazi
+
+- **Header**: folder path, git branch and status; on the right background jobs and the number of files, selected, and copied or cut
+- **Status line**: mode, size, name (and link target), last commit of the hovered file; on the right what is unusual about the view (hidden files shown, a filter, another sort), file type, permissions and position
+- **Previews**: images, video and audio are centered, with their metadata underneath (needs `media-info`)
+- **Clipboard**: `y` and `x` also put the files on the system clipboard, `Ctrl+P` pastes files from it
+
+## Git shortcuts
+
+| Command | What it does |
+| --- | --- |
+| `git aliases` | lists all the aliases |
+| `git s` | short status with the branch |
+| `git lg` | log as a graph, one line per commit |
+| `git ac -m <message>` | stages everything and commits it |
+| `git amend [-m <message>] [--reset-author]` | stages everything and adds it to the last commit, keeps its message without `-m` |
+| `git undo [n]` | undoes the last commit (or the last `n`), keeps the changes unstaged |
+
 ## Git branches and worktrees
 
 | Command | What it does |
@@ -83,7 +108,9 @@ A few things are left to do by hand.
 | `git wtdrop <source>` | deletes a worktree, its branch and the ticket worktrees merged into it |
 | `git wtclean` | deletes every worktree whose work has landed |
 
-The ones that delete show a plan and ask once. `-n` only shows the plan, `-y` does not ask, `-f` also deletes uncommitted changes and locked worktrees. `-h` has the details. After changing a script, run `git/tests/run.sh`.
+The ones that delete show a plan and ask once. `-n` only shows the plan, `-y` does not ask, `-f` also deletes uncommitted changes and locked worktrees. `wtland` takes the commit message with `-m`, or opens your editor; with `-y` it needs `-m`. `-h` has the details (`git brls -h` and so on).
+
+After changing a script, or the `ac` or `amend` alias, run `git/tests/run.sh`.
 
 ---
 
